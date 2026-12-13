@@ -1,0 +1,551 @@
+---
+title: "Linking and Equating Revised Assessment Forms: An IRT Approach to Score Comparability"
+author: "Joseph R. Vilches, Ph.D."
+date: "`r format(Sys.Date(), '%B %d, %Y')`"
+bibliography: references/references.bib
+csl: references/apa.csl
+output: 
+  html_document:
+    theme: flatly
+    toc: true
+    toc_depth: 3
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+    number_sections: true
+    code_folding: hide
+    df_print: paged
+    highlight: tango
+---
+
+```{r setup, include=FALSE}
+# Initialize Project Environment:
+source("scripts/00-setup.R")
+
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, 
+                      fig.align = "center", fig.width = 9, fig.height = 6,
+                      dpi = 300)
+
+
+set.seed(555666)
+```
+
+# Executive Summary
+
+This project examined whether scores from an original and revised assessment could be compared using item response theory (IRT) linking and equating. Both forms were independently calibrated using the two-parameter logistic (2PL) model and linked through 12 common anchor items using four methods: Mean–Mean, Mean–Sigma, Haebara, and Stocking–Lord. The resulting links were evaluated through item parameter comparisons, test characteristic curves, and true-score and observed-score conversions. Mean–Mean, Haebara, and Stocking–Lord produced broadly similar results, whereas Mean–Sigma differed more in portions of the score range. However, agreement among linking methods did not establish equivalence between the forms. The findings illustrate the importance of evaluating linking methods and examining score conversions when comparing assessment results across revisions. Accordingly, scores from the two forms should not be treated as directly interchangeable; Mean–Mean, Haebara, and Stocking–Lord warrant consideration for score conversion, with the final method selected based on the intended application and further evaluation of anchor-item stability and reference-population sensitivity.
+
+# Introduction
+
+Organizations routinely rely on standardized assessments to inform consequential decisions such as employee selection, placement, promotion, professional advancement, licensing, etc. The usefulness of these assessments depends not only on their ability to measure relevant attributes, but also on whether the resulting scores can be interpreted meaningfully and consistently. When assessments are revised, replaced, or otherwise modified, **organizations must consider whether scores from different versions retain a comparable meaning**. Without examining this question, decision-makers may assume that scores obtained from different test forms are interchangeable when that assumption has not been established.
+
+The consequences of inadequate assessment practices extend well beyond measurement error. Legal challenges involving employment testing illustrate the financial and reputational risks organizations may face when the development, validation, or use of assessments is called into question. In Albemarle Paper Co. v. Moody (1975), the Supreme Court addressed the importance of demonstrating that employment tests are job-related. More recently, an Equal Employment Opportunity Commission settlement involving Ford Motor Company's apprenticeship selection procedures resulted in approximately $8.55 million in monetary relief [@eeocFord2005; @eeocStern2007]. These cases illustrate that assessment practices are not merely technical or administrative concerns; decisions based on test scores can carry substantial legal, financial, and organizational consequences.
+
+These concerns become particularly important when an assessment is revised. Changes to test content, item characteristics, or overall difficulty may alter the relationship between scores on the original and revised forms. Consequently, identical numerical scores across versions cannot automatically be assumed to represent the same level of performance. 
+
+This presents a practical challenge for organizations that need to maintain historical records, apply established performance standards, or interpret results across testing periods during which different forms have been administered. Establishing whether scores from revised forms can be meaningfully compared is therefore an important part of maintaining the interpretability of an assessment over time.
+
+The present study addresses this problem by examining score comparability between an original assessment form (Test 1) and a revised form (Test 2). Using a non-equivalent groups design with common items, both forms were independently calibrated under the two-parameter logistic (2PL) item response theory model. Test 2 was then transformed onto the reference scale established by Test 1. The resulting linked item parameters and test characteristic curves were examined, followed by true-score and observed-score equating. These analyses evaluated how alternative linking methods influenced the resulting scale transformations and score conversions.
+
+The central research question is: **How do alternative linking methods influence the comparability of scores across original and revised assessment forms administered to non-equivalent populations?** This study focuses on the measurement problem of establishing score comparability across forms. It does not independently establish the validity of either assessment for a particular purpose or determine whether its use is fair or appropriate for a specific employment decision. Rather, it examines procedures for placing scores from different forms into a common interpretive framework.
+
+# Data and Design
+
+## Data Source and Description
+
+The data used in this project were obtained from the Chapter 8 equating exercise in *A Course on Test and Item Analyses*, an educational measurement resource available through Educational Measurement Surveys. The exercise provides two datasets, `test1.csv` and `test2.csv`, containing scored item responses from two assessment forms. Each dataset includes 1,000 respondents across 40 items. The forms share 12 common items, while the remaining 28 items are unique to each form. These common items provide the basis for linking the independently calibrated forms using item response theory (IRT) methods.
+
+```{r data_description}
+# Load datasets
+test1 <- read.csv(file.path(project_paths$data, "test1.csv"))
+
+test2 <- read.csv(file.path(project_paths$data, "test2.csv"))
+
+# Dataset dimensions
+data.frame(Form = c("Test 1", "Test 2"),
+           Respondents = c(nrow(test1), nrow(test2)),
+           Items = c(ncol(test1), ncol(test2)))
+
+# Identify common items
+common_items <- intersect(names(test1), names(test2))
+
+# Identify unique items
+test1_unique <- setdiff(names(test1), names(test2))
+test2_unique <- setdiff(names(test2), names(test1))
+
+# Summarize assessment structure
+data.frame(Category = c("Common items", "Test 1 unique items", "Test 2 unique items"),
+  Count = c(length(common_items), length(test1_unique), length(test2_unique)))
+
+# Display common item names
+common_items
+```
+
+The project extends the original exercise by examining alternative IRT linking methods and their implications for true-score and observed-score equating. Specifically, it evaluates how alternative transformations of independently calibrated forms influence the resulting score conversions.
+
+## Assessment Design
+
+The two assessment forms were administered to independent groups of respondents, resulting in a **non-equivalent groups with anchor test (NEAT) design**. This design reflects a common organizational assessment scenario in which a revised instrument is administered to a new group rather than to the same individuals who completed the original form.
+
+Because the groups are independent, differences in observed performance may reflect both differences in assessment characteristics and differences in the ability distributions of the respective respondent groups. Consequently, direct comparisons of raw scores would not provide an adequate basis for evaluating score comparability.
+
+The 12 common items provide a basis for establishing a relationship between the two scales through common-item linking. These items serve as anchors for estimating the relationship between independently calibrated forms. The resulting transformation depends, in part, on the assumption that the common items provide a sufficiently stable basis for connecting the scales.
+
+This design provides a useful context for evaluating alternative IRT linking methods because it reflects the practical challenges of maintaining score comparability when assessment forms are administered to different populations.
+
+# Linking Methodology
+## Independent Calibration
+
+Both assessment forms were independently calibrated using the two-parameter logistic (2PL) item response theory model. Because each form was calibrated separately, the resulting item parameter estimates were expressed on different latent ability scales and were not directly comparable without an appropriate scale transformation. Table 1 presents the discrimination ($a$) and difficulty ($b$) estimates for both forms, with common items identified to distinguish anchor items from form-specific items.
+
+```{r calibration_results}
+calibration_results <- readRDS(file.path(project_paths$calibration, "calibration_results.rds"))
+# calibration_results$global_fit 
+T1_parms <- coef(calibration_results$models$test1, IRTpars = TRUE, simplify = TRUE)$items[,1:2]
+T2_parms <- coef(calibration_results$models$test2, IRTpars = TRUE, simplify = TRUE)$items[,1:2]
+
+# Convert row names into an item column
+T1_df <- T1_parms %>%
+  as.data.frame() %>%
+  rownames_to_column("Item") %>%
+  rename(T1_a = a, T1_b = b)
+
+T2_df <- T2_parms %>%
+  as.data.frame() %>%
+  rownames_to_column("Item") %>%
+  rename(T2_a = a, T2_b = b)
+
+# Combine independently calibrated parameters
+parameter_table <- full_join(T1_df, T2_df, by = "Item") %>%
+  mutate(Item_Type = if_else(!is.na(T1_a) & !is.na(T2_a), "Common", "Unique")) %>%
+  arrange(factor(Item_Type, levels = c("Common", "Unique")), Item) %>%
+  select(Item, Item_Type, T1_a, T1_b, T2_a, T2_b)
+
+# Display table
+options(knitr.kable.NA = "-")
+kable(parameter_table, digits = 3, caption = "Table 1. Independently Calibrated 2PL Item Parameters",
+      col.names = c("Item", "Item Type", "T1 a", "T1 b", "T2 a", "T2 b")) %>%
+  kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = TRUE)
+
+```
+
+Model fit was evaluated separately for each assessment form using the limited-information $M_2$ statistic and associated fit indices. Both forms demonstrated good overall fit to the 2PL model. For Test 1, $M_2(740)=774.50$, $p=.184$, RMSEA = .0068, SRMSR = .0269, TLI = .9978, and CFI = .9979. For Test 2, $M_2(740)=700.80$, $p=.846$, RMSEA = .0000, SRMSR = .0258, TLI = 1.0025, and CFI = 1.0000. The results provided support for the adequacy of the 2PL model for both assessment forms and its use in the subsequent linking and equating analyses.
+
+Following calibration, the estimated models were imported into the `equateIRT` package using the `modIRT()` function. This step organized the independently estimated item parameters and their associated information into a common structure for subsequent linking analyses.
+
+## Estimation of Linking Transformations
+```{r linking_results}
+linking_results <- readRDS(file.path(project_paths$linking, "linking_results.rds"))
+```
+
+Test 1 was designated as the reference assessment, and Test 2 was transformed onto the Test 1 metric. The 12 common items, identified through matching item names across forms, served as anchor items for estimating the relationship between the independently calibrated scales.
+
+Four linking methods were examined: Mean–Mean, Mean–Sigma, Haebara, and Stocking–Lord. These methods differ in how they estimate the transformation between assessment scales. Mean–Mean and Mean–Sigma rely on summary statistics of common-item parameter estimates, whereas Haebara and Stocking–Lord use response-function-based approaches to estimate the relationship between forms. 
+
+Each linking method produces a linear transformation that expresses the Test 2 ability scale in terms of the Test 1 reference scale:
+$$
+\theta_{\text{Test 1}}^* = A\theta_{\text{Test 2}} + B
+$$
+Where $\theta_{\text{Test 1}}^*$ represents ability on the Test 1 reference scale, $\theta_{\text{Test 2}}$ represents ability on the original Test 2 scale. $A$ is the multiplicative scaling coefficient and $B$ is the additive adjustment. The estimated coefficients for each linking method are presented in Table 2. 
+
+The transformations were estimated using the `direc()` function from the `equateIRT` package. For each method, Test 2 was specified as the first form and Test 1 as the second form, establishing the intended direction of transformation. The logistic scaling constant was set to (D=1), consistent with the parameterization used in the 2PL calibration. For the Haebara and Stocking–Lord methods, numerical integration was approximated using Gauss–Hermite quadrature with 30 quadrature points.
+
+```{r Tab2}
+linking_results$linking_coefficients %>% 
+  kable(align = c('l', 'c', 'c'), 
+        caption = "Table 2. Linking Transformation Coefficients",
+        col.names = c("Linking Method", "A", "B")) %>% 
+  kableExtra::kable_styling(full_width = TRUE)
+
+```
+
+The mathematical formulations used to estimate these coefficients and the procedures for transforming item parameters are provided in Appendix B.
+
+## Extraction of Linked Parameters 
+
+For each linking method, the resulting scale transformation coefficients, $A$ and $B$, were extracted. These coefficients were subsequently used to express the Test 2 parameter estimates on the Test 1 reference scale. The original and transformed item parameter estimates were organized by assessment form, linking method, item, and parameter type to facilitate comparisons across the four transformations.
+
+The resulting linked parameter estimates provided the basis for examining the extent to which alternative linking methods produced similar or different representations of the revised assessment on the reference scale. These linked parameters were retained for subsequent evaluation and score equating analyses.
+
+# Evaluation of Linking Methods
+
+The linking evaluation examined the extent to which the four methods produced comparable representations of Test 2 on the Test 1 reference scale. Evaluations were conducted at both the item and test levels. At the item level, discrimination and difficulty estimates were compared across methods to assess the consistency of the linked parameters. At the test level, test characteristic curves (TCCs) were examined to determine how differences in linked parameters translated into expected test scores across the ability continuum.
+
+## Item Parameter Comparisons
+
+The linked discrimination and difficulty estimates for the common items were compared across the four linking methods. Overall, Mean–Mean, Haebara, and Stocking–Lord produced closely clustered estimates, whereas Mean–Sigma showed greater divergence. This pattern indicates that the choice of linking method influenced the estimated parameters of the anchor items, although the extent of this influence differed across methods
+
+```{r anchor_plot}
+anchor_parameter_data <- linking_results$linked_parameters %>%
+  filter(Parameter %in% c("Discrimination", "Difficulty"),
+         !is.na(Test1), !is.na(Test2.as.Test1))
+
+library(patchwork)
+
+ggplot(anchor_parameter_data %>% filter(Parameter == "Discrimination"), 
+       aes(x = Test1, y = Test2.as.Test1, colour = Method)) +
+  geom_point(size = 2) +
+  geom_abline(intercept = 0, slope = 1, linetype = "dashed") +
+  facet_grid(~ Method) + coord_equal() + 
+  labs(title = "Correspondence Between Anchor Item Parameters",
+       subtitle = "Item Discrimination",
+       x = "Test 1 Parameter Estimates",
+       y = "Linked Test 2 Parameter Estimates") +
+  theme_minimal() -> anchor_dscrim_gg
+  
+ggplot(anchor_parameter_data %>% filter(Parameter == "Difficulty"), 
+       aes(x = Test1, y = Test2.as.Test1, colour = Method)) +
+  geom_point(size = 2) +
+  geom_abline(intercept = 0, slope = 1, linetype = "dashed") +
+  facet_grid( ~ Method) + coord_equal() +
+  labs(title = " ",
+       subtitle = "Item Difficulty",
+       x = "Test 1 Parameter Estimates",
+       y = "Linked Test 2 Parameter Estimates") +
+  theme_minimal() -> anchor_difficult_gg
+
+anchor_dscrim_gg / anchor_difficult_gg
+```
+
+## Test Characteristic Curves
+
+Test characteristic curves (TCCs) were examined to evaluate how differences in linked item parameter estimates translated into expected test scores across the ability continuum. The curves produced by Mean–Mean, Haebara, and Stocking–Lord were nearly indistinguishable, indicating substantial agreement among these methods at the test level. The Mean–Sigma curve showed greater divergence, although it more closely approximated the other three methods around the middle of the ability continuum.
+
+```{r tcc}
+tcc_results <- readRDS("outputs/evaluation/tcc_evaluation_results.rds")
+
+ggplot(tcc_results$tcc_comparison,
+       aes(x = Theta, y = TCC, color = Method)) + geom_line(linewidth = 1) +
+  labs(title = "Test Characteristic Curves Across Linking Methods",
+       x = expression(theta), y = "Expected Test Score", color = "Assessment / Linking Method") +
+  theme_minimal()
+
+```
+
+Despite the agreement among Mean–Mean, Haebara, and Stocking–Lord, the linked Test 2 curves did not overlap with the original Test 1 curve. This indicates that, although these methods produced similar transformations of Test 2 onto the reference scale, the expected score functions of the original and revised assessments remained distinct across the ability continuum.
+
+```{r tcc_diff}
+ggplot(tcc_results$tcc_differences,
+       aes(x = Theta, y = Difference, color = Method)) +
+  geom_line(linewidth = 0.9) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(
+    title = "Differences Between Original and Linked Test Characteristic Curves",
+    x = expression(theta),
+    y = "Expected Score Difference",
+    color = "Linking Method"
+  ) +
+  theme_minimal()
+```
+
+# True-Score Equating
+```{r tse}
+true_score_equating <- readRDS("outputs/equating/true_score_equating.rds")
+```
+
+## True-Score Equating Methodology
+
+In item response theory (IRT), a **true score** represents the expected test score for an individual at a given level of latent ability ($\theta$). It is calculated by summing the item response probabilities across the assessment at that ability level. Unlike an **observed score**, which reflects the actual number of items answered correctly on a particular administration, the true score represents expected performance under the specified item response model. **True-score equating** uses this relationship between ability and expected test performance to establish corresponding scores across assessment forms. In the present analysis, the linked item parameters placed both forms on the Test 1 reference scale, allowing expected scores to be evaluated at corresponding ability levels. Test 2 true scores were then converted to their equivalent Test 1 true scores, with Test 1 serving as the reference form.
+
+## True-Score Conversion Results
+
+True-score conversions were estimated for each linking method by expressing expected scores on the revised assessment in terms of their equivalent scores on the original assessment. Table 3 presents selected conversion values across the four linking methods. Each column represents the conversion relationship produced by one linking transformation. Differences among the methods illustrate the extent to which the choice of linking approach influences the resulting true-score conversions.
+
+```{r ts_tab}
+true_score_table <- true_score_equating %>%
+  filter(Revised_True_Score %% 2 == 0) %>%
+  select(Method, Revised_True_Score, Original_True_Score) %>%
+  tidyr::pivot_wider(
+    names_from = Method,
+    values_from = Original_True_Score
+  ) %>%
+  arrange(Revised_True_Score) %>%
+  mutate(across(-Revised_True_Score, ~ round(.x, 2)))
+
+kable(true_score_table, 
+      col.names = c("Test 2 True Score", "Haebara", "Stocking-Lord", "Mean-Mean", "Mean-Sigma"),
+      align = c("c", "c", "c", "c", "c"), 
+      caption = "Table 3. True-Score Conversions from the Revised Test to the Original Test Across Linking Methods") %>%
+    kableExtra::kable_styling(full_width = TRUE)
+
+```
+
+## Comparison Across Linking Methods
+
+```{r}
+ggplot(true_score_equating,
+       aes(x = Revised_True_Score,
+           y = Score_Difference,
+           color = Method)) +
+  geom_line(linewidth = 1) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(
+    title = "True-Score Differences Across Linking Methods",
+    x = "Revised Test True Score",
+    y = "Original - Revised True Score",
+    color = "Linking Method"
+  ) +
+  theme_minimal()
+```
+
+The true-score difference curves revealed patterns consistent with those observed in the test characteristic curve comparisons. Mean–Sigma exhibited its greatest discrepancies toward the lower end of the true-score range. In contrast, differences among Haebara, Mean–Mean, and Stocking–Lord became more pronounced toward the higher end of the range. These patterns indicate that the influence of the linking method on true-score conversions varied across the performance continuum.
+
+```{r ts_summary}
+true_score_equating %>%
+  group_by(Method) %>%
+  summarise(
+    Mean_Difference = mean(Score_Difference),
+    SD_Difference = sd(Score_Difference),
+    Minimum_Difference = min(Score_Difference),
+    Maximum_Difference = max(Score_Difference)
+  ) %>% 
+  kable(caption = "Table 4. Test 1 True Score minus Revised Test 2 True Score",
+        col.names = c("Method", "Mean Difference", "SD Difference", "Min Difference", "Max Difference"), 
+        align = c("c", "c", "c", "c", "c")) %>%
+  kableExtra::kable_styling(full_width = TRUE)
+```
+
+Across the supported true-score range, all four linking methods produced negative score differences, indicating that equivalent true scores on the original assessment were consistently lower than true scores on the revised assessment. Mean differences were relatively similar across methods, ranging from −1.75 for Haebara to −1.85 for Mean–Mean. Standard deviations were also comparable, ranging from 0.637 to 0.690. However, the difference curves revealed that the location of the largest discrepancies varied across methods. Mean–Sigma showed greater discrepancies toward the lower end of the score range, whereas differences among Haebara, Mean–Mean, and Stocking–Lord were more apparent toward the upper end.
+
+# Observed-Score Equating
+
+An **observed score** represents the actual number of items an examinee answers correctly on a particular assessment administration. Unlike a **true score**, which represents expected performance at a given level of latent ability, an observed score reflects realized performance and is subject to measurement error. Consequently, an examinee's observed score may differ from their expected true score, even when their underlying ability remains unchanged.
+
+**Observed-score equating (OSE)** establishes equivalent scores across assessment forms by considering the distributions of observed scores implied by the item response models. Whereas true-score equating identifies corresponding expected scores at the same level of latent ability, observed-score equating accounts for the distribution of ability in a reference population when estimating equivalent observed scores. OSE therefore provides a conversion between actual scores on the revised and original assessments that complements the ability-based conversions obtained through true-score equating.
+
+## Observed-Score Equating Methodology
+
+Observed-score equating was conducted using the IRT-based procedure implemented in the equateIRT package. The empirical ability distribution of the original Test 1 sample served as the reference population. Individual ability estimates were obtained using *expected a posteriori (EAP)* estimation, with equal weights assigned to each examinee to represent the empirical distribution. To accommodate the parameterization and form-order convention of the `equateIRT::score()` function, the linking transformations were specified in the reverse direction, expressing the Test 1 item parameters on the Test 2 metric. The resulting conversions were oriented from Test 2 observed scores to their equivalent Test 1 observed scores. Conversions were estimated across the full possible observed-score range of 0 to 40 for each linking method, with standard errors also requested.
+
+## Observed-Score Conversion Results
+
+Observed-score equating results showed that the four linking methods produced relatively similar conversions across the middle of the score range, with the greatest agreement occurring around Test 2 observed scores of 20–21. Differences among methods became more pronounced toward the lower and upper portions of the score range. Mean–Sigma generally produced lower equivalent Test 1 scores at the lower end and higher equivalent scores at the upper end compared with the other three methods. The greatest disagreement occurred around a Test 2 score of 35, where the range of equivalent Test 1 scores was approximately 1.27 points. Differences narrowed again at the endpoints. Overall, the choice of linking method had relatively little influence on observed-score conversions near the center of the score range but produced more noticeable differences away from the center.
+
+Some estimated conversions at the lower boundary fell below zero, outside the possible observed-score range of 0 to 40. These values represent model-based estimates of score equivalence rather than attainable raw scores and should therefore be interpreted cautiously. This boundary behavior highlights the importance of examining the full conversion function, particularly at the extremes of the score range, when evaluating observed-score equating results.
+
+```{r ose}
+ose_analysis <- readRDS("outputs/equating/observed_score_equating_results.rds")
+
+ose_table <- ose_analysis$ose_comparison %>%
+  filter(Test2 %% 2 == 0) %>%
+  select(
+    Test2,
+    Mean_Mean,
+    Mean_Sigma,
+    Haebara,
+    Stocking_Lord
+  ) %>%
+  mutate(across(-Test2, ~ round(.x, 2))) %>%
+  rename(
+    `Revised Test 2 Observed Score` = Test2,
+    `Mean-Mean` = Mean_Mean,
+    `Mean-Sigma` = Mean_Sigma,
+    `Stocking-Lord` = Stocking_Lord
+  )
+
+ose_table %>%
+  kable(align = c("c", "c", "c", "c", "c"),
+        col.names = c("Test 2 Observed Score", "Mean-Mean", "Mean-Sigma", "Haebara", "Stocking-Lord"),
+        caption = "Table 5. Equivalent Test 1 Observed Scores for Test 2 Scores Across Linking Methods") %>% kableExtra::kable_styling(full_width = TRUE)
+  
+```
+
+# Comparative evaluation
+## Agreement Across Linking Methods
+
+Across the analyses, Mean–Mean, Haebara, and Stocking–Lord generally produced similar results, whereas Mean–Sigma showed greater divergence. This pattern was evident in the linking coefficients, item parameter comparisons, and test characteristic curves. Although some differences were apparent in the linked item parameter estimates, the three methods produced nearly indistinguishable test characteristic curves. Mean–Sigma showed greater divergence, particularly toward the extremes of the ability continuum.
+
+The true-score equating results provided a similar, though not identical, pattern. Overall mean differences were comparable across methods, but the score-difference curves revealed variation in where discrepancies occurred across the score range. Mean–Sigma showed greater differences toward the lower end, whereas differences among Mean–Mean, Haebara, and Stocking–Lord were more apparent toward the upper end. Thus, agreement among methods was generally strong but was not uniform across the ability and score ranges.
+
+## Comparison of True-Score and Observed-Score Equating
+
+True-score and observed-score equating provided complementary perspectives on score comparability. True-score equating established corresponding expected scores across forms at the same level of latent ability, whereas observed-score equating estimated equivalent observed scores using the ability distribution of the original Test 1 sample as the reference population. Both approaches identified differences between the original and revised assessments, although the resulting conversions were not identical because the procedures address different aspects of score equivalence.
+
+Observed-score conversions showed relatively close agreement among methods around the middle of the score range, with greater divergence toward the lower and upper portions. Mean–Sigma again showed a somewhat different pattern from the other methods. However, the magnitude and location of differences across methods were not identical to those observed in true-score equating. This distinction reflects the role of the reference ability distribution in observed-score equating, which incorporates the modeled distributions of observed scores, whereas true-score equating is based on expected performance at corresponding ability levels. Consequently, the two approaches should be viewed as complementary rather than interchangeable evaluations of score comparability.
+
+## Overall Evaluation of Score Comparability
+
+Taken together, the results indicate that the four linking methods produced broadly similar, but not identical, representations of the revised assessment on the original assessment's metric. Agreement among Mean–Mean, Haebara, and Stocking–Lord was particularly apparent in the test-level comparisons, while Mean–Sigma showed greater differences in portions of the ability and score ranges. Importantly, agreement among linking methods did not establish equivalence between the original and revised forms. The linked Test 2 curves remained distinct from the original Test 1 curve, and both true-score and observed-score equating identified differences between the forms. These findings demonstrate that score conversions are necessary when comparing results across the two assessments and that the selected linking method and equating approach can influence the resulting conversions.
+
+## Practical Implications
+
+The findings have several practical implications for the use of the original and revised assessments. First, the differences between the original and linked revised test characteristic curves indicate that the two forms do not produce identical expected scores across the ability continuum. This pattern was also reflected in the true-score equating results, where equivalent scores on the original assessment were consistently lower than corresponding true scores on the revised assessment across the supported score range. Consequently, scores from the two forms should not be assumed to be directly interchangeable. When results from the original and revised assessments need to be compared, an appropriate score conversion should be applied rather than interpreting the same numerical score as representing equivalent performance on both forms.
+
+Second, the choice of linking method can influence the resulting score conversions. Although Mean–Mean, Haebara, and Stocking–Lord generally produced similar test-level results, Mean–Sigma showed greater divergence, particularly toward the lower and upper portions of the ability and score ranges. Observed-score equating likewise showed that differences among methods were relatively small near the center of the score range but became more pronounced away from the center. Thus, the practical consequences of selecting a linking method may depend partly on an examinee's position within the score distribution. Differences that appear modest in aggregate summaries may be more consequential for individuals whose scores fall toward the ends of the distribution.
+
+Finally, the observed-score conversions were estimated using the original Test 1 sample as the reference population. These conversions therefore reflect score equivalencies under the ability distribution represented by that sample and should not automatically be assumed to generalize to populations with substantially different ability distributions. In applied settings, the reference population, characteristics of the anchor items, and assumptions of the fitted IRT models should be considered when selecting and applying a conversion function. The results provide a basis for examining score comparability between the two forms, but they do not establish that the forms are interchangeable for every population or assessment purpose.
+
+## Limitations and Recommendations
+
+Several limitations should be considered when interpreting the findings. First, the linking analyses relied on 12 common items to establish the relationship between the original and revised assessments. Although these items provided the basis for placing both forms on a common scale, the quality of the resulting transformations depends on the extent to which the anchor items provide a stable basis for linking. Identifying items as common across forms does not, by itself, establish that their measurement properties are equivalent across the two groups. Differences in item functioning or changes in how items operate across forms could influence the estimated linking transformations. Future applications should therefore include additional evaluations of anchor-item stability and consider whether the selected anchors adequately represent the content and difficulty of both assessments.
+
+Second, the analyses were conducted using the two-parameter logistic (2PL) IRT model. The model-fit results provided support for the adequacy of this specification for both assessment forms. Nevertheless, the resulting item parameter estimates, linking transformations, and equating functions are conditional on the selected model and its assumptions, including unidimensionality and local independence. Although the fit statistics indicated good overall model fit, alternative IRT model specifications could produce different parameter estimates and, consequently, different linking and equating results. Future analyses could examine the sensitivity of the findings to alternative model specifications.
+
+Third, the observed-score equating procedure used the empirical ability distribution of the original Test 1 sample as its reference population. Consequently, the resulting observed-score conversions reflect the characteristics of that particular sample. If the conversions were applied to a population with a substantially different ability distribution, the resulting observed-score equivalencies might differ. Future work could examine the sensitivity of observed-score conversions to alternative reference distributions to determine the extent to which the resulting conversions generalize across populations.
+
+Fourth, although Mean–Mean, Haebara, and Stocking–Lord produced broadly similar results, differences among linking methods were more apparent in certain portions of the ability and score ranges. This was particularly evident in the observed-score conversions, where the greatest disagreement occurred away from the center of the score distribution. These differences suggest that evaluating linking methods solely through overall summary statistics may obscure meaningful variation across the score range. Future evaluations should continue to examine item-level and test-level comparisons alongside score conversions, with particular attention to the precision and stability of estimates toward the extremes. The model-based observed-score estimates outside the allowable raw-score range at the lower boundary also warrant caution when interpreting conversions at the endpoints.
+
+Finally, the present analysis examined score comparability between only two assessment forms using a single dataset. Although the findings demonstrate how alternative IRT linking methods and equating procedures can be used to evaluate relationships between revised and original forms, they do not establish that the same patterns would occur across other assessments, populations, or revision contexts. Replication using additional forms and independent samples would provide a stronger basis for evaluating the generalizability of the findings.
+
+Future applications should prioritize evaluating anchor-item stability, examining the sensitivity of linking and equating results to alternative model specifications, and assessing the influence of the reference population and linking method. Score conversions should also be evaluated across the relevant score ranges, with particular attention to differences toward the extremes rather than relying exclusively on aggregate measures of agreement. These evaluations would help determine whether the resulting conversions are sufficiently stable and interpretable for their intended assessment context.
+
+# Appendix
+
+## Appendix A: Technical Documentation – 2PL Model
+
+The Two-Parameter Logistic (2PL) Item Response Theory model is defined by the following probability function:
+
+$$
+P(X_{ij}=1\mid\theta_j) = \frac{1}{1+\exp[-a_i(\theta_j-b_i)]} 
+$$
+
+where:
+
+- $P(X_{ij}=1\mid\theta_j)$ represents the probability that examinee $j$ answers item $i$ correctly, given their proficiency level.
+- $\theta_j$ represents the latent proficiency level of examinee $j$.
+- $a_i$ represents the discrimination parameter for item $i$, indicating the degree to which the probability of a correct response changes across proficiency levels.
+- $b_i$ represents the difficulty parameter for item $i$, corresponding to the proficiency level at which the probability of answering the item correctly is 50%.
+- $\exp$ represents the exponential function, with Euler's number, $e$, as its base.
+
+The model uses both item difficulty and discrimination to characterize the relationship between respondent proficiency and the probability of a correct response. The discrimination parameter determines the steepness of the item response function, while the difficulty parameter identifies the location along the proficiency continuum at which the probability of a correct response is 50%.
+
+## Appendix B: Technical Documentation – Linking Methods
+
+Transformation of item parameters from one measurement scale to another is defined by the linear transformation:
+
+$$
+\theta^*_1 = A\theta_2 + B
+$$
+
+where $A$ represents the multiplicative scaling constant and $B$ represents the additive location constant. Together, these constants establish the relationship between the independently calibrated measurement scales.
+
+The corresponding item parameter transformations are:
+
+$$
+a_{i2}^*=\frac{a_{i2}}{A} \\
+\\
+b_{i2}^*=Ab_{i2}+B
+$$
+
+where $a_{i2}^*$ and $b_{i2}^*$ represent the transformed discrimination and difficulty parameters for Test 2, respectively.
+
+For this project, Test 1 served as the reference measurement scale, and Test 2 was transformed onto the Test 1 metric. Accordingly, the estimated linking constants $A$ and $B$ were applied to the Test 2 item parameters to establish scale comparability with Test 1. Test 1 parameter estimates remained unchanged.
+
+The four linking methods examined in this project differ in how they estimate the transformation constants.
+
+### Mean–Mean
+
+The Mean–Mean method estimates the transformation constants using the means of the common-item discrimination and difficulty parameters:
+
+$$
+A_{MM}=\frac{\bar{a}_2}{\bar{a}_1}\\
+\\
+B_{MM}=\bar{b}_1-A_{MM}\bar{b}_2
+$$
+
+where $\bar{a}_1$ and $\bar{a}_2$ represent the mean discrimination parameters for common items in Test 1 and Test 2, respectively. Similarly, $\bar{b}_1$ and $\bar{b}_2$ represent the corresponding mean difficulty parameters.
+
+### Mean–Sigma
+
+The Mean–Sigma method estimates the scaling constant using the standard deviations of common-item difficulty parameters and the location constant using their means:
+
+$$
+A_{MS}=\frac{\text{SD}(b_1)}{\text{SD}(b_2)} \\
+\\
+B_{MS}=\bar{b}_1-A_{MS}\bar{b}_2
+$$
+
+where $\text{SD}(b_1)$ and $\text{SD}(b_2)$ represent the standard deviations of common-item difficulty parameters in Test 1 and Test 2, respectively.
+
+### Haebara
+
+The Haebara method estimates the transformation constants by minimizing the weighted sum of squared differences between the item response functions of corresponding common items across the two calibrations. The objective function is defined as:
+
+$$
+H(A,B)= \frac{1}{2} \int_{-\infty}^{+\infty}
+\sum_{i\in C}
+\left[P_{i1}(\theta)- P_{i2}^{*}(\theta;A,B) \right]^2
+\phi(\theta)\,d\theta
+$$
+
+The estimated transformation constants are obtained by minimizing this objective function:
+
+$$
+(\widehat{A}_H,\widehat{B}_H) = \underset{A,B}{\operatorname{arg\,min}}\ H(A,B)
+$$
+
+### Stocking–Lord
+
+The Stocking–Lord method estimates the transformation constants by minimizing the weighted sum of squared differences between the test characteristic curves formed by the common items across the two calibrations. Its objective function is defined as:
+
+$$
+S(A,B)=
+\frac{1}{2} \int_{-\infty}^{+\infty}
+\left[\sum_{i\in C}\left(P_{i1}(\theta) - P_{i2}^{*}(\theta;A,B)\right) \right]^2
+\phi(\theta)\,d\theta
+$$
+
+The estimated transformation constants are obtained by minimizing this objective function:
+
+$$
+(\widehat{A}_{SL},\widehat{B}_{SL}) = \underset{A,B}{\operatorname{arg\,min}}\ S(A,B)
+$$
+
+Both objective functions use the term $\phi(\theta)$, which represents the standard normal density used for weighting the objective functions.
+
+### Notation and Estimation
+
+In both objective functions:
+
+- $C$ represents the set of common anchor items.
+- $P_{i1}(\theta)$ represents the Test 1 item response function for common item $i$.
+- $P_{i2}^{*}(\theta;A,B)$ represents the transformed Test 2 item response function.
+- $\phi(\theta)$ represents the standard normal density used as the weighting function.
+- $A$ and $B$ represent the multiplicative scaling and additive location constants, respectively.
+
+The primary distinction between the methods is the level at which discrepancies are evaluated. Haebara minimizes squared differences at the individual item level before summing across common items. Stocking–Lord first sums the differences across common items and then minimizes the squared difference between the resulting test characteristic curves. Consequently, Haebara emphasizes item-level correspondence, whereas Stocking–Lord emphasizes agreement in expected total scores across the proficiency continuum.
+
+For this project, the integrals for both methods were approximated using 30-point Gauss–Hermite quadrature, with the logistic scaling constant set to $D=1$.
+
+## Appendix C: Technical Documentation – True-Score Equating
+
+The expected test score function is defined as:
+
+$$
+T(\theta)=\sum_{i=1}^{n}P_i(\theta)
+$$
+
+where:
+
+- $T(\theta)$ represents the expected total test score at proficiency level $\theta$.
+- $P_i(\theta)$ represents the probability of a correct response to item $i$ at proficiency level $\theta$.
+- $n$ represents the total number of items on the assessment form in question.
+
+The expected total score is calculated by summing the individual item response probabilities across all items. This function, commonly referred to as the test characteristic curve (TCC), provides the basis for establishing true-score correspondences between assessment forms.
+
+For this project, the original Test 1 TCC and the linked Test 2 TCCs were evaluated on the Test 1 reference proficiency scale. True-score conversions were obtained by identifying the proficiency level associated with a specified expected score on the linked Test 2 TCC and evaluating the original Test 1 TCC at that same proficiency level.
+
+## Appendix D: Technical Documentation – Observed-Score Equating
+
+For a dichotomously scored assessment, in which each item is scored as either correct or incorrect, the observed total score is defined as the sum of the individual item responses:
+
+$$
+R=\sum_{i=1}^{n}X_i
+$$
+
+The conditional probability of obtaining an observed total score $r$, given proficiency level $\theta$, can be represented using the Poisson-binomial distribution:
+
+$$
+P(R=r\mid\theta)
+$$
+
+This distribution accounts for the potentially different probabilities of answering each item correctly at a given proficiency level. Under the local independence assumption of the IRT model, the conditional distribution of the total score is determined by the individual item response probabilities.
+
+The marginal probability of obtaining an observed score $r$ is obtained by integrating the conditional score distribution over the population proficiency distribution:
+
+$$
+P(R=r)=\int P(R=r\mid\theta)g(\theta)\,d\theta
+$$
+
+where $g(\theta)$ represents the proficiency distribution in the population. This marginal distribution provides the probability of obtaining each possible observed score while accounting for variation in proficiency across the population. It serves as the basis for establishing observed-score correspondences between assessment forms.
+
+In this application, the empirical reference distribution was represented by the equally weighted set of individual EAP estimates, providing a discrete approximation to the marginalization over the population proficiency distribution.
