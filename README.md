@@ -125,6 +125,6 @@ The R Markdown report documents the analytical procedures, results, and technica
 
 The complete consulting-style report is available here:
 
-**[View the rendered HTML report](report/Consulting_Report.html)**
+**[View the rendered HTML report](https://jvilches0206.github.io/IRT-linking-and-Equating/report/Consulting_Report.html)**
 
 The report includes the analytical rationale, model evaluation, linking and equating results, practical implications, limitations, and technical appendices documenting the 2PL model, linking methods, true-score equating, and observed-score equating.
